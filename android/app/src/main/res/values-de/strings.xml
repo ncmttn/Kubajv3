@@ -66,9 +66,9 @@
     <string name="net_volume">Nettovolumen: %1$.3f m³</string>
     <string name="add_diameter">%1$d cm hinzufügen</string>
     <string name="table_no">NR</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Länge</string>
     <string name="table_quantity">ANZ</string>
-    <string name="table_diameter">Diameter</string>
+    <string name="table_diameter">Durchmesser</string>
     <string name="table_volume">VOL</string>
     <string name="total">GESAMT</string>
     <string name="onboarding_title_1">Einfache Stamm</string>
@@ -80,4 +80,6 @@
     <string name="next">Nächster Schritt</string>
     <string name="skip_intro">Einführung überspringen</string>
     <string name="get_started">Loslegen</string>
+    <string name="export_grouped">Gruppiert</string>
+    <string name="export_ungrouped">Nicht gruppiert</string>
 </resources>

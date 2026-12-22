@@ -59,9 +59,22 @@ enum LogSortOrder: Sendable {
 }
 
 struct LogGroupingEngine {
+    static func groupingDiameter(for record: LogRecord) -> Double {
+        if record.calculationMethod == .smalian,
+           let top = record.topDiameterCm,
+           let butt = record.buttDiameterCm {
+            return (top + butt) / 2.0
+        }
+        if record.calculationMethod == .newton,
+           let mid = record.midDiameterCm {
+            return mid
+        }
+        return record.diameterCm
+    }
+
     static func group(records: [LogRecord]) -> [LogGroup] {
         let grouped = Dictionary(grouping: records) { record in
-            GroupingKey.make(diameterCm: record.diameterCm, lengthM: record.lengthM)
+            GroupingKey.make(diameterCm: groupingDiameter(for: record), lengthM: record.lengthM)
         }
 
         return grouped.map { key, records in

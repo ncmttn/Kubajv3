@@ -8,6 +8,12 @@ enum LogEntryDisplay {
                 thickness: thickness
             )
         }
+        if let top = entry.topDiameterCm,
+           let mid = entry.midDiameterCm,
+           let butt = entry.buttDiameterCm,
+           entry.calculationMethod == .newton {
+            return "\(DisplayFormatting.diameter(top))-\(DisplayFormatting.diameter(mid))-\(DisplayFormatting.diameter(butt))"
+        }
         if let top = entry.topDiameterCm, let butt = entry.buttDiameterCm, entry.calculationMethod == .smalian {
             return L10n.Home.smalianDiameterFormat(top: top, butt: butt)
         }
@@ -20,6 +26,12 @@ enum LogEntryDisplay {
                 width: record.diameterCm,
                 thickness: thickness
             )
+        }
+        if let top = record.topDiameterCm,
+           let mid = record.midDiameterCm,
+           let butt = record.buttDiameterCm,
+           record.calculationMethod == .newton {
+            return "\(DisplayFormatting.diameter(top))-\(DisplayFormatting.diameter(mid))-\(DisplayFormatting.diameter(butt))"
         }
         if let top = record.topDiameterCm, let butt = record.buttDiameterCm, record.calculationMethod == .smalian {
             return L10n.Home.smalianDiameterFormat(top: top, butt: butt)

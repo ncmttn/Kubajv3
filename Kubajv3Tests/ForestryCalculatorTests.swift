@@ -1,5 +1,5 @@
 import XCTest
-@testable import Kubajv3
+@testable import Kubaj
 
 final class ForestryCalculatorTests: XCTestCase {
     private let volumeAccuracy = 0.0005
@@ -96,13 +96,39 @@ final class ForestryCalculatorTests: XCTestCase {
     }
 
     func testHollowNetVolumeIsDifferenceOfCylinders() {
-        let outer = ForestryCalculator.standardCylinder(diameterCm: 50, lengthM: 4)
-        let inner = ForestryCalculator.standardCylinder(diameterCm: 30, lengthM: 4)
-        let expectedNet = ((outer - inner) * 1_000).rounded() / 1_000
+        let outerRadiusM = 50.0 / 200.0
+        let innerRadiusM = 30.0 / 200.0
+        let outerRaw = Double.pi * outerRadiusM * outerRadiusM * 4.0
+        let innerRaw = Double.pi * innerRadiusM * innerRadiusM * 4.0
+        // Raw diff = 0.502655 -> 0.503 (pre-rounded 0.785 - 0.283 would give 0.502)
+        let expectedNet = ((outerRaw - innerRaw) * 1_000).rounded() / 1_000
 
         let result = ForestryCalculator.hollow(outerDiameterCm: 50, innerDiameterCm: 30, lengthM: 4)
 
-        XCTAssertEqual(result.netVolumeM3, expectedNet, accuracy: volumeAccuracy)
+        XCTAssertEqual(result.netVolumeM3, expectedNet, accuracy: 0.0001)
+        XCTAssertEqual(result.netVolumeM3, 0.503, accuracy: 0.0001)
+    }
+
+    func testHollowInvalidInputsReturnZero() {
+        let invalidCases: [(Double, Double, Double)] = [
+            (30, 30, 4),   // inner == outer
+            (20, 30, 4),   // inner > outer
+            (30, 0, 4),    // inner == 0
+            (30, -5, 4),   // inner < 0
+            (30, 10, 0),   // length == 0
+            (30, 10, -2),  // length < 0
+        ]
+
+        for (outer, inner, length) in invalidCases {
+            let result = ForestryCalculator.hollow(
+                outerDiameterCm: outer,
+                innerDiameterCm: inner,
+                lengthM: length
+            )
+            XCTAssertFalse(result.netVolumeM3.isNaN)
+            XCTAssertEqual(result.netVolumeM3, 0)
+            XCTAssertEqual(result.equivalentSolidDiameterCm, 0)
+        }
     }
 
     func testHollowEquivalentDiameterIsRoundedToNearestInteger() {

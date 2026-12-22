@@ -32,15 +32,22 @@ struct KubajLogTableHeader: View {
                 Button(action: onSortLength) {
                     HStack(spacing: 3) {
                         Text(L10n.Home.tableLength)
-                        Image(systemName: sortOrder == .ascending ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 9, weight: .bold))
+                        Image(systemName: sortOrder == .ascending ? "arrow.up" : "arrow.down")
+                            .font(.system(size: 11, weight: .bold))
                     }
+                    .foregroundStyle(KubajColor.primary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(
+                        KubajColor.primary.opacity(colorScheme == .dark ? 0.2 : 0.12),
+                        in: Capsule()
+                    )
                 }
                 .buttonStyle(.plain)
-                .frame(width: 60, alignment: .leading)
+                .frame(width: 58, alignment: .leading)
             } else {
                 Text(L10n.Home.tableLength)
-                    .frame(width: 44, alignment: .leading)
+                    .frame(width: 58, alignment: .leading)
             }
 
             Text(L10n.Home.tableQty)
@@ -89,7 +96,7 @@ struct KubajLogTableRow: View {
             Text(DisplayFormatting.length(lengthM))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(KubajThemeColors.textPrimary(colorScheme))
-                .frame(width: 44, alignment: .leading)
+                .frame(width: 58, alignment: .leading)
 
             Text("\(quantity)")
                 .font(.system(size: 15, weight: .semibold))

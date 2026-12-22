@@ -48,8 +48,17 @@ struct ForestryCalculator: Sendable {
         innerDiameterCm: Double,
         lengthM: Double
     ) -> HollowCalculationResult {
-        let outerVolume = standardCylinder(diameterCm: outerDiameterCm, lengthM: lengthM)
-        let innerVolume = standardCylinder(diameterCm: innerDiameterCm, lengthM: lengthM)
+        guard
+            outerDiameterCm > innerDiameterCm,
+            innerDiameterCm > 0,
+            lengthM > 0
+        else {
+            return HollowCalculationResult(netVolumeM3: 0, equivalentSolidDiameterCm: 0)
+        }
+        let outerRadiusM = outerDiameterCm / VolumeConstant.diameterToRadiusM
+        let innerRadiusM = innerDiameterCm / VolumeConstant.diameterToRadiusM
+        let outerVolume = Double.pi * outerRadiusM * outerRadiusM * lengthM
+        let innerVolume = Double.pi * innerRadiusM * innerRadiusM * lengthM
         let netVolume = roundVolume(outerVolume - innerVolume)
         let equivalentDiameter = equivalentSolidDiameterCm(volumeM3: netVolume, lengthM: lengthM)
         return HollowCalculationResult(
@@ -63,8 +72,17 @@ struct ForestryCalculator: Sendable {
     }
 
     private static func equivalentSolidDiameterCm(volumeM3: Double, lengthM: Double) -> Int {
+        guard volumeM3 > 0, lengthM > 0 else {
+            return 0
+        }
         let diameterSquared = volumeM3 * VolumeConstant.huberDivisor / (Double.pi * lengthM)
+        guard diameterSquared > 0, diameterSquared.isFinite else {
+            return 0
+        }
         let diameter = sqrt(diameterSquared)
+        guard diameter.isFinite else {
+            return 0
+        }
         return Int(diameter.rounded())
     }
 }

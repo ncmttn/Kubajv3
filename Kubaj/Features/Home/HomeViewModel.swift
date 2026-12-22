@@ -20,6 +20,8 @@ final class HomeViewModel {
     var isFolderSelectionPresented = false
     var focusedInputField: HomeInputField? = .diameter
     var shouldSelectAllOnDiameterFocus = false
+    var diameterSelectAllTrigger = 0
+    var lastSaveErrorMessage: String?
 
     var preferences: AppPreferences?
 
@@ -99,8 +101,7 @@ final class HomeViewModel {
         guard
             outerDiameterCm > innerDiameterCm,
             innerDiameterCm > 0,
-            lengthM > 0,
-            quantity > 0
+            lengthM > 0
         else {
             return
         }
@@ -114,16 +115,16 @@ final class HomeViewModel {
         appendEntry(
             diameterCm: Double(result.equivalentSolidDiameterCm),
             lengthM: lengthM,
-            quantity: quantity,
+            quantity: 1,
             volumeM3: result.netVolumeM3,
-            calculationMethod: activeCalculationMethod,
+            calculationMethod: .huber,
             isHollow: true,
             isLumber: false
         )
     }
 
     func addEquivalentEntry(diameterCm: Int, lengthM: Double, quantity: Int) {
-        guard diameterCm > 0, lengthM > 0, quantity > 0 else {
+        guard diameterCm > 0, lengthM > 0 else {
             return
         }
 
@@ -135,9 +136,9 @@ final class HomeViewModel {
         appendEntry(
             diameterCm: Double(diameterCm),
             lengthM: lengthM,
-            quantity: quantity,
+            quantity: 1,
             volumeM3: volume,
-            calculationMethod: activeCalculationMethod,
+            calculationMethod: .huber,
             isHollow: true,
             isLumber: false
         )
@@ -169,7 +170,8 @@ final class HomeViewModel {
         }
     }
 
-    func saveEntries(to folder: Folder, modelContext: ModelContext) {
+    @discardableResult
+    func saveEntries(to folder: Folder, modelContext: ModelContext) -> Bool {
         for entry in draftEntries {
             let record = LogRecord(
                 diameterCm: entry.diameterCm,
@@ -189,12 +191,20 @@ final class HomeViewModel {
             modelContext.insert(record)
         }
 
-        try? modelContext.save()
-        draftEntries.removeAll()
+        do {
+            try modelContext.save()
+            lastSaveErrorMessage = nil
+            draftEntries.removeAll()
+            return true
+        } catch {
+            lastSaveErrorMessage = error.localizedDescription
+            return false
+        }
     }
 
     func focusFieldAfterCalculate() {
         shouldSelectAllOnDiameterFocus = true
+        diameterSelectAllTrigger += 1
         focusedInputField = primaryDiameterField
     }
 
@@ -298,7 +308,7 @@ final class HomeViewModel {
                 lengthM: length
             )
             return ParsedInputValues(
-                displayDiameter: top,
+                displayDiameter: (top + butt) / 2.0,
                 length: length,
                 quantity: quantity,
                 volume: volume,

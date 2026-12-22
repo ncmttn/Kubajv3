@@ -41,6 +41,8 @@
     <string name="export_excel">Generate Excel</string>
     <string name="export_file_name">Export file name</string>
     <string name="export_settings">Report headers</string>
+    <string name="export_grouped">Grouped</string>
+    <string name="export_ungrouped">Ungrouped</string>
     <string name="export_saved">File saved</string>
     <string name="export_failed">Could not save file</string>
     <string name="company_name">Company name</string>

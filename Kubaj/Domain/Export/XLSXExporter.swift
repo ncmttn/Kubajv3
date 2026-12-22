@@ -16,11 +16,12 @@ enum XLSXExporter {
 
     static func temporaryFileURL(rows: [GroupedExportRow], fileName: String) -> URL? {
         let data = generate(rows: rows)
+        let tempDir = FileManager.default.temporaryDirectory
+        ExportFileNaming.cleanupStaleExports(in: tempDir, fileExtension: "xlsx")
         let safeName = ExportFileNaming.sanitized(fileName)
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(safeName).xlsx")
+        let url = tempDir.appendingPathComponent("\(safeName).xlsx")
         do {
-            try data.write(to: url)
+            try data.write(to: url, options: .atomic)
             return url
         } catch {
             return nil
@@ -84,7 +85,7 @@ enum XLSXExporter {
                 cells: [
                     DisplayFormatting.length(row.lengthM),
                     String(row.quantity),
-                    DisplayFormatting.diameter(row.diameterCm),
+                    row.diameterLabel,
                     DisplayFormatting.volume(row.totalVolumeM3),
                 ]
             )

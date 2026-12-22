@@ -70,10 +70,21 @@ object ForestryCalculator {
         roundVolume((widthCm / 100.0) * (thicknessCm / 100.0) * lengthM)
 
     fun hollow(outerDiameterCm: Double, innerDiameterCm: Double, lengthM: Double): HollowResult {
+        if (outerDiameterCm <= innerDiameterCm || innerDiameterCm <= 0 || lengthM <= 0) {
+            return HollowResult(0.0, 0)
+        }
         val outer = PI * (outerDiameterCm / 200).let { it * it } * lengthM
         val inner = PI * (innerDiameterCm / 200).let { it * it } * lengthM
         val volume = roundVolume(outer - inner)
-        val diameter = sqrt(volume * 40_000 / (PI * lengthM)).roundToInt()
+        if (volume <= 0) {
+            return HollowResult(0.0, 0)
+        }
+        val diameterSquared = volume * 40_000 / (PI * lengthM)
+        if (diameterSquared <= 0 || !diameterSquared.isFinite()) {
+            return HollowResult(volume, 0)
+        }
+        val rawDiameter = sqrt(diameterSquared)
+        val diameter = if (rawDiameter.isFinite()) rawDiameter.roundToInt() else 0
         return HollowResult(volume, diameter)
     }
 
@@ -82,9 +93,36 @@ object ForestryCalculator {
 }
 
 object LogGrouping {
+    fun groupingDiameter(draft: DraftEntry): Double {
+        if (draft.method == CalculationMethod.SMALIAN &&
+            draft.topDiameterCm != null &&
+            draft.buttDiameterCm != null
+        ) {
+            return (draft.topDiameterCm + draft.buttDiameterCm) / 2.0
+        }
+        if (draft.method == CalculationMethod.NEWTON && draft.midDiameterCm != null) {
+            return draft.midDiameterCm
+        }
+        return draft.diameterCm
+    }
+
+    fun groupingDiameter(record: com.kubaj.android.data.LogRecordEntity): Double {
+        val method = runCatching { CalculationMethod.valueOf(record.calculationMethod) }.getOrNull()
+        if (method == CalculationMethod.SMALIAN &&
+            record.topDiameterCm != null &&
+            record.buttDiameterCm != null
+        ) {
+            return (record.topDiameterCm + record.buttDiameterCm) / 2.0
+        }
+        if (method == CalculationMethod.NEWTON && record.midDiameterCm != null) {
+            return record.midDiameterCm
+        }
+        return record.diameterCm
+    }
+
     fun groupDrafts(drafts: List<DraftEntry>): List<LogGroup> =
         drafts
-            .groupBy { it.lengthM to it.diameterCm }
+            .groupBy { it.lengthM to groupingDiameter(it) }
             .map { (key, entries) ->
                 val representative = entries.maxByOrNull { it.createdAt }!!
                 LogGroup(
@@ -99,7 +137,7 @@ object LogGrouping {
 
     fun group(records: List<com.kubaj.android.data.LogRecordEntity>): List<LogGroup> =
         records
-            .groupBy { it.lengthM to it.diameterCm }
+            .groupBy { it.lengthM to groupingDiameter(it) }
             .map { (key, values) ->
                 LogGroup(
                     id = "${key.first}-${key.second}",

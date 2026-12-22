@@ -5,10 +5,11 @@ struct ExportSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var fieldValues: [String]
+    @State private var isGrouped = true
     let exportKind: ExportKind
-    let onExport: (ExportMetadata) -> Void
+    let onExport: (ExportMetadata, Bool) -> Void
 
-    init(exportKind: ExportKind, onExport: @escaping (ExportMetadata) -> Void) {
+    init(exportKind: ExportKind, onExport: @escaping (ExportMetadata, Bool) -> Void) {
         self.exportKind = exportKind
         self.onExport = onExport
         let stored = ReportField.allCases.map { ReportHeaderPreferences.value(for: $0) }
@@ -23,6 +24,13 @@ struct ExportSettingsView: View {
                         title: L10n.Export.settingsTitle,
                         subtitle: L10n.Settings.reportHeaderSubtitle
                     )
+
+                    Picker("", selection: $isGrouped) {
+                        Text(L10n.Export.grouped).tag(true)
+                        Text(L10n.Export.ungrouped).tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
 
                     VStack(spacing: 24) {
                         ForEach(ReportField.allCases) { field in
@@ -79,11 +87,11 @@ struct ExportSettingsView: View {
         for field in ReportField.allCases {
             ReportHeaderPreferences.setValue(fieldValues[field.rawValue], for: field)
         }
-        onExport(ExportMetadata(fields: fieldValues))
+        onExport(ExportMetadata(fields: fieldValues), isGrouped)
         dismiss()
     }
 }
 
 #Preview {
-    ExportSettingsView(exportKind: .pdf) { _ in }
+    ExportSettingsView(exportKind: .pdf) { _, _ in }
 }

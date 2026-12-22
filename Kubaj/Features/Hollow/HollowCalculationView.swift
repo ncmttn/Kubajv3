@@ -7,7 +7,6 @@ struct HollowCalculationView: View {
     @State private var outerDiameterInput = ""
     @State private var innerDiameterInput = ""
     @State private var lengthInput = ""
-    @State private var quantityInput = "1"
     @State private var previewResult: HollowCalculationResult?
 
     let onAdd: (Double, Double, Double, Int) -> Void
@@ -17,11 +16,12 @@ struct HollowCalculationView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: KubajMetric.sectionSpacing) {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                        KubajInputField(title: L10n.Hollow.outerDiameter, text: $outerDiameterInput)
-                        KubajInputField(title: L10n.Hollow.innerDiameter, text: $innerDiameterInput)
+                    VStack(spacing: 12) {
+                        HStack(spacing: 12) {
+                            KubajInputField(title: L10n.Hollow.outerDiameter, text: $outerDiameterInput)
+                            KubajInputField(title: L10n.Hollow.innerDiameter, text: $innerDiameterInput)
+                        }
                         KubajInputField(title: L10n.Hollow.length, text: $lengthInput)
-                        KubajInputField(title: L10n.Hollow.quantity, text: $quantityInput, keyboard: .numberPad)
                     }
 
                     if let previewResult {
@@ -38,8 +38,7 @@ struct HollowCalculationView: View {
                     if let previewResult, let values = parsedValues {
                         alternativeButtons(
                             equivalent: previewResult.equivalentSolidDiameterCm,
-                            length: values.2,
-                            quantity: values.3
+                            length: values.2
                         )
                     }
                 }
@@ -67,20 +66,18 @@ struct HollowCalculationView: View {
         parsedValues != nil
     }
 
-    private var parsedValues: (Double, Double, Double, Int)? {
+    private var parsedValues: (Double, Double, Double)? {
         guard
             let outer = parseDouble(outerDiameterInput),
             let inner = parseDouble(innerDiameterInput),
             let length = parseDouble(lengthInput),
-            let quantity = parseInt(quantityInput),
             outer > inner,
             inner > 0,
-            length > 0,
-            quantity > 0
+            length > 0
         else {
             return nil
         }
-        return (outer, inner, length, quantity)
+        return (outer, inner, length)
     }
 
     private func resultCard(_ result: HollowCalculationResult) -> some View {
@@ -98,7 +95,7 @@ struct HollowCalculationView: View {
     }
 
     @ViewBuilder
-    private func alternativeButtons(equivalent: Int, length: Double, quantity: Int) -> some View {
+    private func alternativeButtons(equivalent: Int, length: Double) -> some View {
         VStack(spacing: 10) {
             Text(L10n.Hollow.alternativeTitle)
                 .font(KubajFont.labelCaps())
@@ -113,7 +110,7 @@ struct HollowCalculationView: View {
                         title: L10n.Hollow.addDiameter(equivalent - 1),
                         systemImage: "minus"
                     ) {
-                        onAddDiameter(equivalent - 1, length, quantity)
+                        onAddDiameter(equivalent - 1, length, 1)
                         dismiss()
                     }
                 }
@@ -122,7 +119,7 @@ struct HollowCalculationView: View {
                     title: L10n.Hollow.addDiameter(equivalent + 1),
                     systemImage: "plus"
                 ) {
-                    onAddDiameter(equivalent + 1, length, quantity)
+                    onAddDiameter(equivalent + 1, length, 1)
                     dismiss()
                 }
             }
@@ -145,7 +142,7 @@ struct HollowCalculationView: View {
         guard let values = parsedValues else {
             return
         }
-        onAdd(values.0, values.1, values.2, values.3)
+        onAdd(values.0, values.1, values.2, 1)
         dismiss()
     }
 
@@ -154,10 +151,6 @@ struct HollowCalculationView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
         return Double(normalized)
-    }
-
-    private func parseInt(_ text: String) -> Int? {
-        Int(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
 

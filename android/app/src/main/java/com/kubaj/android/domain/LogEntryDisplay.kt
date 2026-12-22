@@ -1,9 +1,7 @@
 package com.kubaj.android.domain
 
 import com.kubaj.android.data.LogRecordEntity
-import java.text.DecimalFormat
-
-private val diameterFormat = DecimalFormat("0")
+import java.util.Locale
 
 object LogEntryDisplay {
     fun diameterLabel(entry: DraftEntry): String = label(
@@ -76,5 +74,12 @@ object LogEntryDisplay {
         return fmt(diameterCm)
     }
 
-    private fun fmt(value: Double): String = diameterFormat.format(value)
+    private fun fmt(value: Double): String {
+        val rounded = kotlin.math.round(value)
+        return if (kotlin.math.abs(value - rounded) < 0.0001) {
+            String.format(Locale.US, "%.0f", rounded)
+        } else {
+            String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+        }
+    }
 }

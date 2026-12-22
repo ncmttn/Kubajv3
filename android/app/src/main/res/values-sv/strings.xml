@@ -66,7 +66,7 @@
     <string name="net_volume">Nettovolym: %1$.3f m³</string>
     <string name="add_diameter">Lägg till %1$d cm</string>
     <string name="table_no">NR</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Längd</string>
     <string name="table_quantity">ANT</string>
     <string name="table_diameter">Diameter</string>
     <string name="table_volume">VOL</string>
@@ -80,4 +80,6 @@
     <string name="next">Nästa steg</string>
     <string name="skip_intro">Hoppa över introduktionen</string>
     <string name="get_started">Kom igång</string>
+    <string name="export_grouped">Grupperad</string>
+    <string name="export_ungrouped">Ogrupperad</string>
 </resources>

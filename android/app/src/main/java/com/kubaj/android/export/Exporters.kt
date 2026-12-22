@@ -20,18 +20,57 @@ import java.util.zip.ZipOutputStream
 data class ExportMetadata(val lines: List<String>)
 
 object Exporters {
+    private const val STALE_EXPORT_MAX_AGE_MS = 60L * 60L * 1000L
+
+    private fun effectiveRows(groups: List<LogGroup>, isGrouped: Boolean): List<LogGroup> {
+        if (isGrouped) return groups
+        return groups.flatMap { it.records }.mapIndexed { index, record ->
+            LogGroup(
+                id = "${record.id}-$index",
+                diameterCm = record.diameterCm,
+                lengthM = record.lengthM,
+                totalQuantity = record.quantity,
+                totalVolumeM3 = record.volumeM3 * record.quantity,
+                records = listOf(record)
+            )
+        }
+    }
+
+    private fun cleanupStaleExports(directory: File) {
+        val cutoff = System.currentTimeMillis() - STALE_EXPORT_MAX_AGE_MS
+        directory.listFiles()?.forEach { existing ->
+            if (existing.isFile && existing.lastModified() < cutoff) {
+                existing.delete()
+            }
+        }
+    }
+
+    private fun clipText(text: String, maxWidth: Float, paint: Paint): String {
+        if (maxWidth <= 0f || text.isEmpty()) return ""
+        val measured = paint.measureText(text)
+        if (measured <= maxWidth) return text
+        val ellipsis = "…"
+        val ellipsisWidth = paint.measureText(ellipsis)
+        val count = paint.breakText(text, true, (maxWidth - ellipsisWidth).coerceAtLeast(0f), null)
+        return if (count > 0) text.substring(0, count).trimEnd() + ellipsis else ""
+    }
+
     fun createPdf(
         context: Context,
         fileName: String,
         groups: List<LogGroup>,
-        metadata: ExportMetadata
+        metadata: ExportMetadata,
+        isGrouped: Boolean = true
     ): File {
+        val rows = effectiveRows(groups, isGrouped)
         val directory = File(context.cacheDir, "exports").apply { mkdirs() }
+        cleanupStaleExports(directory)
         val file = File(directory, "${safeName(fileName)}.pdf")
         val document = PdfDocument()
         val width = 595
         val height = 842
         val margin = 42f
+        val contentWidth = width - margin * 2
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         var pageNumber = 1
         var page = document.startPage(PdfDocument.PageInfo.Builder(width, height, pageNumber).create())
@@ -46,30 +85,27 @@ object Exporters {
             y += 30
             paint.color = android.graphics.Color.DKGRAY
             paint.textSize = 15f
-            canvas.drawText(context.getString(R.string.calculations), margin, y, paint)
+            canvas.drawText(clipText(context.getString(R.string.calculations), contentWidth, paint), margin, y, paint)
             y += 24
             paint.typeface = Typeface.DEFAULT
             paint.textSize = 10f
             metadata.lines.filter { it.isNotBlank() }.take(5).forEach {
-                canvas.drawText(it, margin, y, paint)
+                canvas.drawText(clipText(it, contentWidth, paint), margin, y, paint)
                 y += 15
             }
             y += 10
             paint.typeface = Typeface.DEFAULT_BOLD
-            canvas.drawText(context.getString(R.string.table_length), margin, y, paint)
-            canvas.drawText(context.getString(R.string.table_quantity), 150f, y, paint)
-            canvas.drawText(context.getString(R.string.table_diameter), 250f, y, paint)
-            canvas.drawText(context.getString(R.string.table_volume), 370f, y, paint)
+            canvas.drawText(clipText(context.getString(R.string.table_length), 150f - margin - 6f, paint), margin, y, paint)
+            canvas.drawText(clipText(context.getString(R.string.table_quantity), 250f - 150f - 6f, paint), 150f, y, paint)
+            canvas.drawText(clipText(context.getString(R.string.table_diameter), 370f - 250f - 6f, paint), 250f, y, paint)
+            canvas.drawText(clipText(context.getString(R.string.table_volume), (width - margin) - 370f, paint), 370f, y, paint)
             y += 18
             canvas.drawLine(margin, y, width - margin, y, paint)
             y += 17
         }
 
-        drawHeader()
-        paint.typeface = Typeface.DEFAULT
-        paint.textSize = 10f
-        groups.forEach { group ->
-            if (y > height - 70) {
+        fun ensurePageSpace(requiredHeight: Float = 70f) {
+            if (y > height - requiredHeight) {
                 document.finishPage(page)
                 pageNumber++
                 page = document.startPage(PdfDocument.PageInfo.Builder(width, height, pageNumber).create())
@@ -77,34 +113,52 @@ object Exporters {
                 y = 55f
                 drawHeader()
             }
-            canvas.drawText(lengthFormat.format(group.lengthM), margin, y, paint)
-            canvas.drawText(group.totalQuantity.toString(), 150f, y, paint)
-            canvas.drawText(LogEntryDisplay.diameterLabel(group), 250f, y, paint)
-            canvas.drawText(volumeFormat.format(group.totalVolumeM3), 370f, y, paint)
+        }
+
+        drawHeader()
+        paint.typeface = Typeface.DEFAULT
+        paint.textSize = 10f
+        rows.forEach { group ->
+            ensurePageSpace(70f)
+            paint.typeface = Typeface.DEFAULT
+            paint.textSize = 10f
+            canvas.drawText(clipText(lengthFormat.format(group.lengthM), 150f - margin - 6f, paint), margin, y, paint)
+            canvas.drawText(clipText(group.totalQuantity.toString(), 250f - 150f - 6f, paint), 150f, y, paint)
+            canvas.drawText(clipText(LogEntryDisplay.diameterLabel(group), 370f - 250f - 6f, paint), 250f, y, paint)
+            canvas.drawText(clipText(volumeFormat.format(group.totalVolumeM3), (width - margin) - 370f, paint), 370f, y, paint)
             y += 20
         }
+        ensurePageSpace(70f)
         paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = 10f
         y += 5
         canvas.drawLine(margin, y, width - margin, y, paint)
         y += 19
-        canvas.drawText(context.getString(R.string.total), margin, y, paint)
-        canvas.drawText(groups.sumOf { it.totalQuantity }.toString(), 150f, y, paint)
-        canvas.drawText(volumeFormat.format(groups.sumOf { it.totalVolumeM3 }), 370f, y, paint)
+        canvas.drawText(clipText(context.getString(R.string.total), 150f - margin - 6f, paint), margin, y, paint)
+        canvas.drawText(clipText(rows.sumOf { it.totalQuantity }.toString(), 250f - 150f - 6f, paint), 150f, y, paint)
+        canvas.drawText(clipText(volumeFormat.format(rows.sumOf { it.totalVolumeM3 }), (width - margin) - 370f, paint), 370f, y, paint)
         document.finishPage(page)
         FileOutputStream(file).use(document::writeTo)
         document.close()
         return file
     }
 
-    fun createXlsx(context: Context, fileName: String, groups: List<LogGroup>): File {
+    fun createXlsx(
+        context: Context,
+        fileName: String,
+        groups: List<LogGroup>,
+        isGrouped: Boolean = true
+    ): File {
+        val rows = effectiveRows(groups, isGrouped)
         val directory = File(context.cacheDir, "exports").apply { mkdirs() }
+        cleanupStaleExports(directory)
         val file = File(directory, "${safeName(fileName)}.xlsx")
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.writeEntry("[Content_Types].xml", contentTypes)
             zip.writeEntry("_rels/.rels", rootRelationships)
             zip.writeEntry("xl/workbook.xml", workbook)
             zip.writeEntry("xl/_rels/workbook.xml.rels", workbookRelationships)
-            zip.writeEntry("xl/worksheets/sheet1.xml", sheet(context, groups))
+            zip.writeEntry("xl/worksheets/sheet1.xml", sheet(context, rows))
         }
         return file
     }
@@ -167,15 +221,17 @@ object Exporters {
 
     private fun ZipOutputStream.writeEntry(path: String, content: String) {
         putNextEntry(ZipEntry(path))
-        write(content.toByteArray())
+        write(content.toByteArray(Charsets.UTF_8))
         closeEntry()
     }
 
     private fun xml(value: String): String = value
+        .filter { ch -> ch == '\t' || ch == '\n' || ch == '\r' || ch.code >= 0x20 }
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
+        .replace("'", "&apos;")
 
     private fun safeName(value: String): String =
         value.trim().ifBlank { "kubaj-export" }.replace(Regex("""[\\/:*?"<>|\s]+"""), "_")

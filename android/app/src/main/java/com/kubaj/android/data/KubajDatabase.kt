@@ -13,9 +13,22 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "folders")
+@Entity(
+    tableName = "folders",
+    foreignKeys = [
+        ForeignKey(
+            entity = FolderEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["parentId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("parentId")]
+)
 data class FolderEntity(
     @androidx.room.PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -81,15 +94,50 @@ interface KubajDao {
 
 @Database(
     entities = [FolderEntity::class, LogRecordEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class KubajDatabase : RoomDatabase() {
     abstract fun dao(): KubajDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("PRAGMA foreign_keys = OFF")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `folders_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `parentId` INTEGER,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`parentId`) REFERENCES `folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `folders_new` (`id`, `name`, `parentId`, `createdAt`)
+                    SELECT `id`, `name`,
+                        CASE
+                            WHEN `parentId` IS NOT NULL AND `parentId` IN (SELECT `id` FROM `folders`)
+                            THEN `parentId`
+                            ELSE NULL
+                        END,
+                        `createdAt`
+                    FROM `folders`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `folders`")
+                db.execSQL("ALTER TABLE `folders_new` RENAME TO `folders`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_folders_parentId` ON `folders` (`parentId`)")
+                db.execSQL("PRAGMA foreign_keys = ON")
+            }
+        }
+
         fun create(context: Context): KubajDatabase =
             Room.databaseBuilder(context, KubajDatabase::class.java, "kubaj.db")
+                .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration(false)
                 .build()
     }

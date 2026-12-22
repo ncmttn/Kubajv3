@@ -3,6 +3,7 @@ package com.kubaj.android
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kubaj.android.data.ActiveDraftStore
 import com.kubaj.android.data.AppTheme
 import com.kubaj.android.data.FolderEntity
 import com.kubaj.android.data.LogRecordEntity
@@ -14,6 +15,8 @@ import com.kubaj.android.domain.HollowResult
 import com.kubaj.android.domain.LogGroup
 import com.kubaj.android.domain.LogGrouping
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,9 +51,30 @@ private data class BaseState(
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as KubajApplication
     private val dao = app.database.dao()
+    private val draftStore = ActiveDraftStore(app)
+    private val isSaving = AtomicBoolean(false)
     private val drafts = MutableStateFlow<List<DraftEntry>>(emptyList())
     private val selectedFolderId = MutableStateFlow<Long?>(null)
     private val sortAscending = MutableStateFlow(false)
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = draftStore.load()
+            if (loaded.isNotEmpty()) {
+                drafts.update { current -> if (current.isEmpty()) loaded else current }
+            }
+        }
+    }
+
+    private fun updateDrafts(transform: (List<DraftEntry>) -> List<DraftEntry>) {
+        var updated: List<DraftEntry> = emptyList()
+        drafts.update { current ->
+            transform(current).also { updated = it }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            draftStore.save(updated)
+        }
+    }
 
     private val baseState = combine(
         app.preferences.state,
@@ -104,7 +128,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val second = butt?.takeIf { it > 0 } ?: return false
                 DraftEntry(
                     UUID.randomUUID().toString(),
-                    first,
+                    (first + second) / 2.0,
                     safeLength,
                     safeQuantity,
                     ForestryCalculator.smalian(first, second, safeLength),
@@ -144,7 +168,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
-        drafts.update { listOf(entry) + it }
+        updateDrafts { listOf(entry) + it }
         return true
     }
 
@@ -152,14 +176,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         ForestryCalculator.hollow(outer, inner, length)
 
     fun addHollow(outer: Double, inner: Double, length: Double, quantity: Int) {
+        if (outer <= inner || inner <= 0 || length <= 0) return
         val result = ForestryCalculator.hollow(outer, inner, length)
-        drafts.update {
+        updateDrafts {
             listOf(
                 DraftEntry(
                     UUID.randomUUID().toString(),
                     result.equivalentDiameterCm.toDouble(),
                     length,
-                    quantity,
+                    1,
                     result.netVolumeM3,
                     CalculationMethod.HUBER,
                     isHollow = true
@@ -169,13 +194,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addEquivalentDiameter(diameter: Int, length: Double, quantity: Int) {
-        drafts.update {
+        if (diameter <= 0 || length <= 0) return
+        updateDrafts {
             listOf(
                 DraftEntry(
                     UUID.randomUUID().toString(),
                     diameter.toDouble(),
                     length,
-                    quantity,
+                    1,
                     ForestryCalculator.huber(diameter.toDouble(), length),
                     CalculationMethod.HUBER,
                     isHollow = true
@@ -185,10 +211,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun increaseDraft(id: String) =
-        drafts.update { values -> values.map { if (it.id == id) it.copy(quantity = it.quantity + 1) else it } }
+        updateDrafts { values -> values.map { if (it.id == id) it.copy(quantity = it.quantity + 1) else it } }
 
     fun decreaseDraft(id: String) =
-        drafts.update { values ->
+        updateDrafts { values ->
             values.mapNotNull {
                 when {
                     it.id != id -> it
@@ -198,7 +224,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-    fun deleteDraft(id: String) = drafts.update { values -> values.filterNot { it.id == id } }
+    fun deleteDraft(id: String) = updateDrafts { values -> values.filterNot { it.id == id } }
     fun increaseDraftGroup(group: LogGroup) {
         val target = matchingDraft(group) ?: return
         increaseDraft(target.id)
@@ -210,17 +236,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteDraftGroup(group: LogGroup) {
-        drafts.update { values ->
-            values.filterNot { it.diameterCm == group.diameterCm && it.lengthM == group.lengthM }
+        updateDrafts { values ->
+            values.filterNot {
+                LogGrouping.groupingDiameter(it) == group.diameterCm && it.lengthM == group.lengthM
+            }
         }
     }
 
     private fun matchingDraft(group: LogGroup): DraftEntry? =
         drafts.value
-            .filter { it.diameterCm == group.diameterCm && it.lengthM == group.lengthM }
+            .filter { LogGrouping.groupingDiameter(it) == group.diameterCm && it.lengthM == group.lengthM }
             .maxByOrNull { it.createdAt }
 
-    fun clearDrafts() = drafts.update { emptyList() }
+    fun clearDrafts() = updateDrafts { emptyList() }
     fun selectFolder(id: Long?) = selectedFolderId.update { id }
     fun toggleSort() = sortAscending.update { !it }
 
@@ -234,25 +262,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun saveDrafts(folderId: Long) {
         val values = drafts.value
         if (values.isEmpty()) return
+        if (!isSaving.compareAndSet(false, true)) return
         viewModelScope.launch {
-            dao.insertRecords(values.map { draft ->
-                LogRecordEntity(
-                    folderId = folderId,
-                    diameterCm = draft.diameterCm,
-                    lengthM = draft.lengthM,
-                    quantity = draft.quantity,
-                    volumeM3 = draft.volumeM3,
-                    calculationMethod = draft.method.name,
-                    isHollow = draft.isHollow,
-                    isLumber = draft.isLumber,
-                    topDiameterCm = draft.topDiameterCm,
-                    midDiameterCm = draft.midDiameterCm,
-                    buttDiameterCm = draft.buttDiameterCm,
-                    lumberThicknessCm = draft.lumberThicknessCm,
-                    createdAt = draft.createdAt
-                )
-            })
-            drafts.update { emptyList() }
+            try {
+                dao.insertRecords(values.map { draft ->
+                    LogRecordEntity(
+                        folderId = folderId,
+                        diameterCm = draft.diameterCm,
+                        lengthM = draft.lengthM,
+                        quantity = draft.quantity,
+                        volumeM3 = draft.volumeM3,
+                        calculationMethod = draft.method.name,
+                        isHollow = draft.isHollow,
+                        isLumber = draft.isLumber,
+                        topDiameterCm = draft.topDiameterCm,
+                        midDiameterCm = draft.midDiameterCm,
+                        buttDiameterCm = draft.buttDiameterCm,
+                        lumberThicknessCm = draft.lumberThicknessCm,
+                        createdAt = draft.createdAt
+                    )
+                })
+                updateDrafts { emptyList() }
+            } finally {
+                isSaving.set(false)
+            }
         }
     }
 
