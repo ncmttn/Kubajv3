@@ -10,55 +10,71 @@ struct Kubajv3App: App {
         LogRecord.self,
     ])
 
-    var sharedModelContainer: ModelContainer = {
-        createModelContainer()
-    }()
+    @State private var containerResult: Result<ModelContainer, Error> = Self.createModelContainer()
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(preferences)
+            switch containerResult {
+            case .success(let container):
+                RootView()
+                    .environment(preferences)
+                    .environment(\.locale, Locale(identifier: preferences.appLanguage.localeIdentifier))
+                    .modelContainer(container)
+            case .failure(let error):
+                DatabaseRecoveryView(errorMessage: error.localizedDescription) {
+                    containerResult = Self.createModelContainer()
+                }
                 .environment(\.locale, Locale(identifier: preferences.appLanguage.localeIdentifier))
+            }
         }
-        .modelContainer(sharedModelContainer)
     }
 
-    private static func createModelContainer() -> ModelContainer {
+    private static func createModelContainer() -> Result<ModelContainer, Error> {
         let configuration = ModelConfiguration(
             schema: modelSchema,
             isStoredInMemoryOnly: false
         )
 
         do {
-            return try ModelContainer(
+            let container = try ModelContainer(
                 for: modelSchema,
                 configurations: [configuration]
             )
+            return .success(container)
         } catch {
-            removePersistentStore(at: configuration.url)
-
-            do {
-                return try ModelContainer(
-                    for: modelSchema,
-                    configurations: [configuration]
-                )
-            } catch {
-                fatalError(String(describing: error))
-            }
+            return .failure(error)
         }
     }
+}
 
-    private static func removePersistentStore(at url: URL) {
-        let fileManager = FileManager.default
-        let relatedURLs = [
-            url,
-            URL(fileURLWithPath: url.path + "-shm"),
-            URL(fileURLWithPath: url.path + "-wal"),
-        ]
+private struct DatabaseRecoveryView: View {
+    let errorMessage: String
+    let onRetry: () -> Void
 
-        for storeURL in relatedURLs where fileManager.fileExists(atPath: storeURL.path) {
-            try? fileManager.removeItem(at: storeURL)
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "externaldrive.badge.exclamationmark")
+                .font(.system(size: 48, weight: .semibold))
+                .foregroundStyle(.red)
+
+            Text(L10n.App.name)
+                .font(.title2.bold())
+
+            Text(errorMessage)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+
+            Button(action: onRetry) {
+                Label("Retry", systemImage: "arrow.clockwise")
+                    .font(.headline)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.borderedProminent)
         }
+        .padding(24)
     }
 }
 

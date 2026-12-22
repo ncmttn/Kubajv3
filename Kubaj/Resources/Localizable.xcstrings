@@ -420,6 +420,40 @@
         }
       }
     },
+    "export.grouped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grouped"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruplu"
+          }
+        }
+      }
+    },
+    "export.ungrouped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungrouped"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupsuz"
+          }
+        }
+      }
+    },
     "export.confirm_pdf" : {
       "extractionState" : "manual",
       "localizations" : {

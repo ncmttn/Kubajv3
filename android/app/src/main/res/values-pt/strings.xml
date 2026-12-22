@@ -66,9 +66,9 @@
     <string name="net_volume">Volume líquido: %1$.3f m³</string>
     <string name="add_diameter">Adicionar %1$d cm</string>
     <string name="table_no">Nº</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Comprimento</string>
     <string name="table_quantity">QTD</string>
-    <string name="table_diameter">Diameter</string>
+    <string name="table_diameter">Diâmetro</string>
     <string name="table_volume">VOL</string>
     <string name="total">TOTAL</string>
     <string name="onboarding_title_1">Tora fácil</string>

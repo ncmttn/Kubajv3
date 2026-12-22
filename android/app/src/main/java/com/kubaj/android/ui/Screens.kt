@@ -663,7 +663,7 @@ private fun DraftTable(
                         }
                     )
                     .background(
-                        if (bands[index] == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f)
+                        if (bands[index] == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                         else Color.Transparent
                     )
                     .padding(10.dp),
@@ -696,6 +696,12 @@ private fun DraftTable(
                         modifier = Modifier.size(28.dp)
                     ) { Icon(Icons.Default.Delete, null, tint = KubajDanger, modifier = Modifier.size(17.dp)) }
                 }
+            }
+            if (index < entries.lastIndex) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
             }
         }
     }
@@ -1246,14 +1252,14 @@ private fun GroupingScreen(state: AppUiState, viewModel: AppViewModel, modifier:
             groups,
             state.preferences.hapticsEnabled,
             onDismiss = { exportType = null }
-        ) { fileName, metadata ->
+        ) { fileName, metadata, isGrouped ->
             runCatching {
                 val safeName = fileName.trim().ifBlank { "kubaj-export" }
                     .replace(Regex("""[\\/:*?"<>|\s]+"""), "_")
                 val file = if (type == "pdf") {
-                    Exporters.createPdf(context, safeName, groups, metadata)
+                    Exporters.createPdf(context, safeName, groups, metadata, isGrouped)
                 } else {
-                    Exporters.createXlsx(context, safeName, groups)
+                    Exporters.createXlsx(context, safeName, groups, isGrouped)
                 }
                 pendingExportFile = file
                 exportType = null
@@ -1292,7 +1298,7 @@ private fun ExportDialog(
     groups: List<com.kubaj.android.domain.LogGroup>,
     hapticsEnabled: Boolean,
     onDismiss: () -> Unit,
-    onExport: (String, ExportMetadata) -> Unit
+    onExport: (String, ExportMetadata, Boolean) -> Unit
 ) {
     var fileName by rememberSaveable { mutableStateOf("kubaj") }
     var company by rememberSaveable { mutableStateOf("") }
@@ -1300,6 +1306,7 @@ private fun ExportDialog(
     var location by rememberSaveable { mutableStateOf("") }
     var reporter by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
+    var isGrouped by rememberSaveable { mutableStateOf(true) }
     val haptic = hapticAction(hapticsEnabled)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
@@ -1331,6 +1338,36 @@ private fun ExportDialog(
                         OutlinedTextField(location, { location = it }, label = { Text(stringResource(R.string.location)) })
                         OutlinedTextField(reporter, { reporter = it }, label = { Text(stringResource(R.string.reporter)) })
                         OutlinedTextField(code, { code = it }, label = { Text(stringResource(R.string.project_code)) })
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(true to R.string.export_grouped, false to R.string.export_ungrouped).forEach { (groupedOption, labelRes) ->
+                                val selected = isGrouped == groupedOption
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable { haptic(); isGrouped = groupedOption }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 item {
@@ -1340,7 +1377,8 @@ private fun ExportDialog(
                             haptic()
                             onExport(
                                 fileName,
-                                ExportMetadata(listOf(company, date, location, reporter, code))
+                                ExportMetadata(listOf(company, date, location, reporter, code)),
+                                isGrouped
                             )
                         },
                         modifier = Modifier

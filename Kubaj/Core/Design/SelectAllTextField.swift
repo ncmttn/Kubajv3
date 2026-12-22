@@ -8,6 +8,7 @@ struct SelectAllTextField: UIViewRepresentable {
     var returnKeyType: UIReturnKeyType
     var isFocused: Bool?
     var selectAllOnFocus: Bool
+    var selectAllTrigger: Int = 0
     var onReturn: () -> Void
     var onBeginEditing: () -> Void
 
@@ -27,18 +28,27 @@ struct SelectAllTextField: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextField, context: Context) {
+        context.coordinator.parent = self
         if uiView.text != text {
             uiView.text = text
         }
         uiView.returnKeyType = returnKeyType
 
         if isFocused == true {
+            let shouldForceSelectAll = selectAllTrigger != context.coordinator.lastSelectAllTrigger
+            if shouldForceSelectAll {
+                context.coordinator.lastSelectAllTrigger = selectAllTrigger
+            }
             if !uiView.isFirstResponder, uiView.window != nil {
                 uiView.becomeFirstResponder()
-                if selectAllOnFocus {
+                if selectAllOnFocus || shouldForceSelectAll {
                     DispatchQueue.main.async {
                         uiView.selectAll(nil)
                     }
+                }
+            } else if uiView.isFirstResponder, shouldForceSelectAll {
+                DispatchQueue.main.async {
+                    uiView.selectAll(nil)
                 }
             }
         } else if isFocused == false, uiView.isFirstResponder {
@@ -52,9 +62,11 @@ struct SelectAllTextField: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextFieldDelegate {
         var parent: SelectAllTextField
+        var lastSelectAllTrigger: Int
 
         init(parent: SelectAllTextField) {
             self.parent = parent
+            self.lastSelectAllTrigger = parent.selectAllTrigger
         }
 
         @objc func textChanged(_ sender: UITextField) {

@@ -35,22 +35,24 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            KubajTabBar(selection: $selectedTab)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 0)
-                .opacity(isKeyboardVisible ? 0 : 1)
-                .offset(y: isKeyboardVisible ? 80 : 0)
-                .allowsHitTesting(!isKeyboardVisible)
-                .accessibilityHidden(isKeyboardVisible)
-                .animation(.easeInOut(duration: 0.22), value: isKeyboardVisible)
+            if !isKeyboardVisible {
+                KubajTabBar(selection: $selectedTab)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 0)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .preferredColorScheme(preferences.appTheme.colorScheme)
         .environment(\.locale, Locale(identifier: preferences.appLanguage.localeIdentifier))
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            isKeyboardVisible = true
+            withAnimation(.easeInOut(duration: 0.22)) {
+                isKeyboardVisible = true
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            isKeyboardVisible = false
+            withAnimation(.easeInOut(duration: 0.22)) {
+                isKeyboardVisible = false
+            }
         }
     }
 }

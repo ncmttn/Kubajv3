@@ -55,8 +55,8 @@ struct GroupingView: View {
             viewModel.dismissExportCancellation()
         }) {
             if let kind = viewModel.pendingExportKind {
-                ExportSettingsView(exportKind: kind) { metadata in
-                    viewModel.completeExport(metadata: metadata)
+                ExportSettingsView(exportKind: kind) { metadata, isGrouped in
+                    viewModel.completeExport(metadata: metadata, isGrouped: isGrouped)
                 }
             }
         }

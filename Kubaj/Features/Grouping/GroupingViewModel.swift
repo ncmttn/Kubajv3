@@ -12,6 +12,7 @@ final class GroupingViewModel {
     var exportFileName: String = ""
     var shareURL: URL?
     var isShareSheetPresented = false
+    var lastSaveErrorMessage: String?
 
     var groups: [LogGroup] {
         let grouped = LogGroupingEngine.group(records: records)
@@ -107,12 +108,28 @@ final class GroupingViewModel {
         isExportSettingsPresented = true
     }
 
-    func completeExport(metadata: ExportMetadata) {
+    func completeExport(metadata: ExportMetadata, isGrouped: Bool = true) {
         guard let kind = pendingExportKind else {
             return
         }
 
-        let rows = exportRows
+        let rows: [GroupedExportRow]
+        if isGrouped {
+            rows = exportRows
+        } else {
+            let sortedRecords = records.sorted { lhs, rhs in
+                if lhs.lengthM != rhs.lengthM {
+                    switch sortOrder {
+                    case .ascending:
+                        return lhs.lengthM < rhs.lengthM
+                    case .descending:
+                        return lhs.lengthM > rhs.lengthM
+                    }
+                }
+                return LogGroupingEngine.groupingDiameter(for: lhs) < LogGroupingEngine.groupingDiameter(for: rhs)
+            }
+            rows = sortedRecords.map { GroupedExportRow(record: $0) }
+        }
         let exportMetadata = metadata.optionalLines.isEmpty ? ReportHeaderPreferences.metadata : metadata
         let fileName = exportFileName
         pendingExportKind = nil
@@ -144,7 +161,12 @@ final class GroupingViewModel {
     }
 
     private func persist(_ modelContext: ModelContext) {
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+            lastSaveErrorMessage = nil
+        } catch {
+            lastSaveErrorMessage = error.localizedDescription
+        }
         refreshRecords()
     }
 }

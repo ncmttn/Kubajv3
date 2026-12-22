@@ -81,6 +81,7 @@ struct KubajInputField: View {
   var onTrailingAction: (() -> Void)?
   var isFocused: Bool? = nil
   var selectAllOnFocus: Bool = false
+  var selectAllTrigger: Int = 0
   var returnKeyType: UIReturnKeyType = .next
   var onBeginEditing: (() -> Void) = {}
   var onSubmit: (() -> Void) = {}
@@ -106,6 +107,7 @@ struct KubajInputField: View {
           returnKeyType: returnKeyType,
           isFocused: isFocused,
           selectAllOnFocus: selectAllOnFocus,
+          selectAllTrigger: selectAllTrigger,
           onReturn: onSubmit,
           onBeginEditing: onBeginEditing
         )

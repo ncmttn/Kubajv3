@@ -66,9 +66,9 @@
     <string name="net_volume">Volumen neto: %1$.3f m³</string>
     <string name="add_diameter">Añadir %1$d cm</string>
     <string name="table_no">Nº</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Largo</string>
     <string name="table_quantity">CANT</string>
-    <string name="table_diameter">Diameter</string>
+    <string name="table_diameter">Diámetro</string>
     <string name="table_volume">VOL</string>
     <string name="total">TOTAL</string>
     <string name="onboarding_title_1">Tronco fácil</string>

@@ -66,9 +66,9 @@
     <string name="net_volume">Чистый объём: %1$.3f м³</string>
     <string name="add_diameter">Добавить %1$d см</string>
     <string name="table_no">№</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Длина</string>
     <string name="table_quantity">КОЛ</string>
-    <string name="table_diameter">Diameter</string>
+    <string name="table_diameter">Диаметр</string>
     <string name="table_volume">ОБЪЁМ</string>
     <string name="total">ИТОГО</string>
     <string name="onboarding_title_1">Простой расчёт</string>

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -267,7 +268,7 @@ fun GroupTable(
         GroupTableHeader(sortAscending, onToggleSort)
         groups.forEachIndexed { index, group ->
             val tint = if (bands[index] == 1) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.055f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
             } else {
                 Color.Transparent
             }
@@ -297,6 +298,12 @@ fun GroupTable(
                     SmallAction(Icons.Default.Delete, KubajDanger, hapticsEnabled) { onDelete(group) }
                 }
             }
+            if (index < groups.lastIndex) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+            }
         }
     }
 }
@@ -310,12 +317,27 @@ fun GroupTableHeader(sortAscending: Boolean, onToggleSort: () -> Unit) {
             .padding(horizontal = 10.dp, vertical = 12.dp)
     ) {
         TableTitle(stringResource(R.string.table_no), Modifier.weight(0.45f))
-        TableTitle(
-            "${stringResource(R.string.table_length)} ${if (sortAscending) "↑" else "↓"}",
-            Modifier
+        Box(
+            modifier = Modifier
                 .weight(0.7f)
-                .clickable(onClick = onToggleSort)
-        )
+                .clickable(onClick = onToggleSort),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "${stringResource(R.string.table_length).uppercase()} ${if (sortAscending) "↑" else "↓"}",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
         TableTitle(stringResource(R.string.table_quantity), Modifier.weight(0.6f))
         TableTitle(stringResource(R.string.table_diameter), Modifier.weight(0.85f))
         TableTitle(stringResource(R.string.table_volume), Modifier.weight(0.9f))

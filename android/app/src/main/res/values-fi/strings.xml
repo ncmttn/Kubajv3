@@ -66,9 +66,9 @@
     <string name="net_volume">Nettotilavuus: %1$.3f m³</string>
     <string name="add_diameter">Lisää %1$d cm</string>
     <string name="table_no">NRO</string>
-    <string name="table_length">Length</string>
+    <string name="table_length">Pituus</string>
     <string name="table_quantity">LKM</string>
-    <string name="table_diameter">Diameter</string>
+    <string name="table_diameter">Halkaisija</string>
     <string name="table_volume">TILA</string>
     <string name="total">YHTEENSÄ</string>
     <string name="onboarding_title_1">Helppo tukki</string>

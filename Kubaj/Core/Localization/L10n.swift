@@ -130,6 +130,8 @@ enum L10n {
         static var settingsTitle: String { L10n.tr("export.settings_title") }
         static var confirmPDF: String { L10n.tr("export.confirm_pdf") }
         static var confirmXLSX: String { L10n.tr("export.confirm_xlsx") }
+        static var grouped: String { L10n.tr("export.grouped") }
+        static var ungrouped: String { L10n.tr("export.ungrouped") }
         static var pdfTitle: String { L10n.tr("export.pdf_title") }
         static var pdfColumnDiameter: String { L10n.tr("export.pdf_column_diameter") }
         static var pdfColumnLength: String { L10n.tr("export.pdf_column_length") }

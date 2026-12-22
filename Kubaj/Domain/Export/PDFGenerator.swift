@@ -52,11 +52,13 @@ enum PDFGenerator {
         guard let data = generate(rows: rows, metadata: metadata) else {
             return nil
         }
+        let fileManager = FileManager.default
+        let tempDir = fileManager.temporaryDirectory
+        ExportFileNaming.cleanupStaleExports(in: tempDir, fileExtension: "pdf")
         let safeName = ExportFileNaming.sanitized(fileName)
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(safeName).pdf")
+        let url = tempDir.appendingPathComponent("\(safeName).pdf")
         do {
-            try data.write(to: url)
+            try data.write(to: url, options: .atomic)
             return url
         } catch {
             return nil
@@ -168,7 +170,7 @@ enum PDFGenerator {
         let values = [
             DisplayFormatting.length(row.lengthM),
             String(row.quantity),
-            DisplayFormatting.diameter(row.diameterCm),
+            row.diameterLabel,
             DisplayFormatting.volume(row.totalVolumeM3),
         ]
 

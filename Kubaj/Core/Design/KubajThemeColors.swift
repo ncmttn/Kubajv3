@@ -51,17 +51,17 @@ enum KubajThemeColors {
 
     static func borderSubtle(_ scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color.white.opacity(0.08)
-            : KubajColor.borderSubtle
+            ? Color.white.opacity(0.14)
+            : KubajColor.borderSubtle.opacity(1.0)
     }
 
-    /// Subtle alternating row tint when the length (boy) value changes between consecutive rows.
+    /// Alternating row tint when the length (boy) value changes between consecutive rows.
     static func lengthBandBackground(_ scheme: ColorScheme, bandIndex: Int) -> Color {
         guard bandIndex % 2 == 1 else {
             return .clear
         }
         return scheme == .dark
-            ? Color.white.opacity(0.045)
-            : KubajColor.primary.opacity(0.05)
+            ? Color.white.opacity(0.08)
+            : KubajColor.primary.opacity(0.09)
     }
 }
