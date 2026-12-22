@@ -1,5 +1,5 @@
 import XCTest
-@testable import Kubajv3
+@testable import Kubaj
 
 final class ForestryCalculatorTests: XCTestCase {
     private let volumeAccuracy = 0.0005

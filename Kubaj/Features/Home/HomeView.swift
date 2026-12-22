@@ -120,10 +120,7 @@ struct HomeView: View {
         }
         .confirmationDialog(
             L10n.Home.confirmDeleteTitle,
-            isPresented: Binding(
-                get: { entryToDelete != nil },
-                set: { if !$0 { entryToDelete = nil } }
-            ),
+            isPresented: isDeleteConfirmationPresented,
             titleVisibility: .visible
         ) {
             Button(L10n.Home.confirmDeleteAction, role: .destructive) {
@@ -141,10 +138,7 @@ struct HomeView: View {
         }
         .alert(
             L10n.App.name,
-            isPresented: Binding(
-                get: { viewModel.lastSaveErrorMessage != nil },
-                set: { if !$0 { viewModel.lastSaveErrorMessage = nil } }
-            )
+            isPresented: isSaveErrorPresented
         ) {
             Button(L10n.Common.done, role: .cancel) {
                 viewModel.lastSaveErrorMessage = nil
@@ -152,6 +146,20 @@ struct HomeView: View {
         } message: {
             Text(viewModel.lastSaveErrorMessage ?? "")
         }
+    }
+
+    private var isDeleteConfirmationPresented: Binding<Bool> {
+        Binding(
+            get: { entryToDelete != nil },
+            set: { if !$0 { entryToDelete = nil } }
+        )
+    }
+
+    private var isSaveErrorPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.lastSaveErrorMessage != nil },
+            set: { if !$0 { viewModel.lastSaveErrorMessage = nil } }
+        )
     }
 
     private var homeHeader: some View {

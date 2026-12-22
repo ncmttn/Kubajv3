@@ -36,6 +36,7 @@ enum L10n {
 
     enum Common {
         static var cancel: String { L10n.tr("common.cancel") }
+        static var done: String { L10n.tr("common.done") }
     }
 
     enum Home {
