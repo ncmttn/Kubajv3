@@ -80,4 +80,6 @@
     <string name="next">Próximo passo</string>
     <string name="skip_intro">Pular introdução</string>
     <string name="get_started">Começar</string>
+    <string name="export_grouped">Agrupado</string>
+    <string name="export_ungrouped">Não agrupado</string>
 </resources>

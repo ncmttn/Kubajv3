@@ -80,4 +80,6 @@
     <string name="next">Следующий шаг</string>
     <string name="skip_intro">Пропустить введение</string>
     <string name="get_started">Начать</string>
+    <string name="export_grouped">Сгруппировано</string>
+    <string name="export_ungrouped">Без группировки</string>
 </resources>

@@ -80,4 +80,6 @@
     <string name="next">Siguiente paso</string>
     <string name="skip_intro">Omitir introducción</string>
     <string name="get_started">Comenzar</string>
+    <string name="export_grouped">Agrupado</string>
+    <string name="export_ungrouped">Sin agrupar</string>
 </resources>

@@ -80,4 +80,6 @@
     <string name="next">Seuraava vaihe</string>
     <string name="skip_intro">Ohita esittely</string>
     <string name="get_started">Aloita</string>
+    <string name="export_grouped">Ryhmitelty</string>
+    <string name="export_ungrouped">Ryhmittelemätön</string>
 </resources>
