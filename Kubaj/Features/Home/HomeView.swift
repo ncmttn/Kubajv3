@@ -18,13 +18,10 @@ struct HomeView: View {
             homeHeader
 
             ScrollView {
-                VStack(spacing: KubajMetric.sectionSpacing) {
+                let verticalSpacing: CGFloat = isKeyboardVisible ? 12 : KubajMetric.sectionSpacing
+                VStack(spacing: verticalSpacing) {
                     inputSection
                     calculateActions
-                    if isKeyboardVisible {
-                        keyboardSummaryStrip
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
                     KubajStatsCard(
                         totalVolume: DisplayFormatting.volume(viewModel.totalVolumeM3),
                         logsCount: "\(viewModel.totalLogsCount)",
@@ -36,7 +33,7 @@ struct HomeView: View {
                     recentSection
                 }
                 .padding(.horizontal, KubajMetric.horizontalPadding)
-                .padding(.top, KubajMetric.sectionSpacing)
+                .padding(.top, verticalSpacing)
                 .padding(.bottom, isKeyboardVisible ? 16 : 120)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -343,76 +340,16 @@ struct HomeView: View {
         }
     }
 
-    private var keyboardSummaryStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                HStack(spacing: 6) {
-                    Text(L10n.Home.totalVolume)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(KubajThemeColors.textSecondary(colorScheme))
-                        .textCase(.uppercase)
-                    Text("\(DisplayFormatting.volume(viewModel.totalVolumeM3)) m³")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(KubajColor.primary)
-                }
-
-                Spacer()
-
-                HStack(spacing: 4) {
-                    Text(L10n.Home.logsCount)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(KubajThemeColors.textSecondary(colorScheme))
-                        .textCase(.uppercase)
-                    Text("\(viewModel.totalLogsCount)")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(KubajThemeColors.textHeading(colorScheme))
-                }
-            }
-
-            let latestEntries = Array(viewModel.sortedEntries.prefix(2))
-            if !latestEntries.isEmpty {
-                Rectangle()
-                    .fill(KubajThemeColors.borderSubtle(colorScheme))
-                    .frame(height: 1)
-
-                VStack(spacing: 4) {
-                    ForEach(latestEntries) { entry in
-                        HStack(spacing: 8) {
-                            Text("Ø \(LogEntryDisplay.diameterLabel(for: entry))")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(KubajThemeColors.textPrimary(colorScheme))
-                            Text("\(DisplayFormatting.length(entry.lengthM)) m")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(KubajThemeColors.textSecondary(colorScheme))
-                            Text("×\(entry.quantity)")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(KubajThemeColors.textSecondary(colorScheme))
-                            Spacer()
-                            Text("\(DisplayFormatting.volume(entry.totalVolumeM3)) m³")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(KubajColor.primary)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(KubajThemeColors.surface(colorScheme), in: RoundedRectangle(cornerRadius: KubajMetric.cornerRadiusMedium))
-        .overlay {
-            RoundedRectangle(cornerRadius: KubajMetric.cornerRadiusMedium)
-                .stroke(KubajThemeColors.borderSubtle(colorScheme), lineWidth: 1)
-        }
-    }
-
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text(L10n.Home.recentAdditions)
-                    .font(KubajFont.sectionTitle())
-                    .foregroundStyle(KubajThemeColors.textHeading(colorScheme))
+        VStack(alignment: .leading, spacing: isKeyboardVisible ? 8 : 16) {
+            if !isKeyboardVisible {
+                HStack {
+                    Text(L10n.Home.recentAdditions)
+                        .font(KubajFont.sectionTitle())
+                        .foregroundStyle(KubajThemeColors.textHeading(colorScheme))
 
-                Spacer()
+                    Spacer()
+                }
             }
 
             if viewModel.sortedEntries.isEmpty {
